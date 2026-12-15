@@ -1,8 +1,8 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MediaPortal.Common.Utils;
-[assembly: CompatibleVersion("1.1.6.27652", "1.1.6.27652")]
+[assembly: CompatibleVersion("1.39.0.0", "1.1.6.27652")]
 [assembly: UsesSubsystem("MP.Config")]
 
 // General Information about an assembly is controlled through the following 
@@ -35,5 +35,5 @@ using MediaPortal.Common.Utils;
 // You can specify all the values or you can default the Build and Revision Numbers 
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("1.18.6.0")]
-[assembly: AssemblyFileVersion("1.18.6.0")]
+[assembly: AssemblyVersion("1.18.6.999")]
+[assembly: AssemblyFileVersion("1.18.6.999")]

@@ -31,3 +31,15 @@ AtmoLight is a plugin for MediaPortal1 and MediaPortal2 to add support for ambil
  * [AtmoWin Forum thread](http://forum.team-mediaportal.com/threads/atmowin-release-thread-no-bug-support.125361/)
  * [AtmoHue Forum thread](http://forum.team-mediaportal.com/threads/atmohue-beta-philips-hue-support-for-atmolight-atmowin.128252/)
  * [AtmoWakeHelper Forum thread](http://forum.team-mediaportal.com/threads/solution-for-auto-com-reconnect-on-sleep-resume-beta4.126160/)
+
+## MediaPortal 1.39 port (unofficial, 1.18.6.999)
+
+This fork contains an unofficial **MediaPortal 1.39** port of the MP1 plugin and its core library
+(upstream 1.18.6.0): both projects are AnyCPU (.NET 4.7.2, `CompatibleVersion("1.39.0.0", "1.1.6.27652")`),
+frame capture uses **SharpDX.Direct3D9** instead of Managed DirectX, the SlimDX capture class and the
+native x86 `AtmoDXUtil.dll` helper were removed. Release package:
+`dist/AtmoLight-1.18.6.999-MP139.mpe1` (10 files, 418,104 B, SHA-256
+`5d7ec93f50d266184274030e0b251ccf3b64d43f044a8d9bbad214c90ef4756c`). Verified in the portable
+MediaPortal 1.39 x64 and x86 clients (plugin and core load and start; API receiver starts). Details:
+`docs/ATMOLIGHT-WORKSHEET.md`, build/package: `tools/build.py`, `tools/build_template.py`,
+`tools/package.py` (package needs the `Google.ProtocolBuffers 2.4.1.521` NuGet package in `Packages/`).

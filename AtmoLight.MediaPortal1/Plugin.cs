@@ -15,29 +15,16 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.IO;
 using System.Linq;
-using Microsoft.DirectX.Direct3D;
 using Microsoft.Win32;
 using MediaPortal.Dialogs;
 using MediaPortal.Configuration;
 
-using SlimDX;
 
 namespace AtmoLight
 {
   [PluginIcons("AtmoLight.Resources.Enabled.png", "AtmoLight.Resources.Disabled.png")]
   public class Plugin : ISetupForm, IPlugin
   {
-    #region AtmoDXUtil Import
-
-    [DllImport("AtmoDXUtil.dll", PreserveSig = false, CharSet = CharSet.Auto)]
-    private static extern void VideoSurfaceToRGBSurfaceExt(IntPtr src, int srcWidth, int srcHeight, IntPtr dst,
-      int dstWidth, int dstHeight);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    public static extern int EnumDisplayDevices([In] string lpDevice, [In] uint iDevNum,
-      [In] [Out] MediaPortal.Player.Win32.DISPLAY_DEVICE lpDisplayDevice, [In] uint dwFlags);
-
-    #endregion
 
     #region Variables
 
@@ -49,7 +36,7 @@ namespace AtmoLight
     private List<ContentEffect> supportedEffects;
 
     // Frame Fields
-    private Microsoft.DirectX.Direct3D.Surface rgbSurface = null; // RGB Surface
+    private SharpDX.Direct3D9.Surface rgbSurface = null; // RGB Surface
     private Int64 lastFrame = 0; // Tick count of the last frame
 
     // Static Color
@@ -374,10 +361,10 @@ namespace AtmoLight
     {
       if (GUIGraphicsContext.currentMonitorIdx == -1)
       {
-        return Manager.Adapters[GUIGraphicsContext.DX9Device.DeviceCaps.AdapterOrdinal].CurrentDisplayMode.RefreshRate;
+        return GUIGraphicsContext.Direct3D.Adapters[GUIGraphicsContext.DX9Device.Capabilities.AdapterOrdinal].CurrentDisplayMode.RefreshRate;
       }
 
-      return Manager.Adapters[GUIGraphicsContext.currentMonitorIdx].CurrentDisplayMode.RefreshRate;
+      return GUIGraphicsContext.Direct3D.Adapters[GUIGraphicsContext.currentMonitorIdx].CurrentDisplayMode.RefreshRate;
     }
 
     /// <summary>
@@ -621,7 +608,7 @@ namespace AtmoLight
     /// <param name="arHeight">Aspect ratio height.</param>
     /// <param name="pSurface">Surface.</param>
     /// <param name="FrameSource">Source of frame, see enums FrameGrabber.FrameSource</param>/// 
-    private void AtmolightPlugin_OnNewFrame(short width, short height, short arWidth, short arHeight, uint pSurface,
+    private void AtmolightPlugin_OnNewFrame(short width, short height, short arWidth, short arHeight, IntPtr pSurface,
       FrameGrabber.FrameSource FrameSource)
     {
       if (coreObject == null)
@@ -672,38 +659,34 @@ namespace AtmoLight
 
       if (rgbSurface == null)
       {
-        rgbSurface = GUIGraphicsContext.DX9Device.CreateRenderTarget(coreObject.GetCaptureWidth(),
-          coreObject.GetCaptureHeight(), Microsoft.DirectX.Direct3D.Format.A8R8G8B8,
-          MultiSampleType.None, 0, true);
+        rgbSurface = SharpDX.Direct3D9.Surface.CreateRenderTarget(GUIGraphicsContext.DX9Device,
+          coreObject.GetCaptureWidth(), coreObject.GetCaptureHeight(), SharpDX.Direct3D9.Format.A8R8G8B8,
+          SharpDX.Direct3D9.MultisampleType.None, 0, true);
       }
-      unsafe
+      try
       {
-        try
+        int captureWidth = coreObject.GetCaptureWidth();
+        int captureHeight = coreObject.GetCaptureHeight();
+        int sourceWidth = Settings.sbs3dOn ? width / 2 : width;
+        // Wrap the IDirect3DSurface9 pointer passed by MediaPortal's FrameGrabber (do not dispose: MP owns it).
+        SharpDX.Direct3D9.Surface sourceSurface = new SharpDX.Direct3D9.Surface(pSurface);
+        sourceSurface.Device.StretchRectangle(sourceSurface,
+          new SharpDX.Mathematics.Interop.RawRectangle(0, 0, sourceWidth, height), rgbSurface,
+          new SharpDX.Mathematics.Interop.RawRectangle(0, 0, captureWidth, captureHeight),
+          SharpDX.Direct3D9.TextureFilter.None);
+
+        SharpDX.DataStream stream = SharpDX.Direct3D9.Surface.ToStream(rgbSurface, SharpDX.Direct3D9.ImageFileFormat.Bmp);
+        coreObject.CalculateBitmap(stream);
+        stream.Close();
+        stream.Dispose();
+      }
+      catch (Exception ex)
+      {
+        Log.Error("Error in AtmolightPlugin_OnNewFrame.");
+        Log.Error("Exception: {0}", ex.Message);
+
+        if (rgbSurface != null)
         {
-          if (Settings.sbs3dOn)
-          {
-            VideoSurfaceToRGBSurfaceExt(new IntPtr(pSurface), width / 2, height, (IntPtr)rgbSurface.UnmanagedComPointer,
-              coreObject.GetCaptureWidth(), coreObject.GetCaptureHeight());
-          }
-          else
-          {
-            VideoSurfaceToRGBSurfaceExt(new IntPtr(pSurface), width, height, (IntPtr)rgbSurface.UnmanagedComPointer,
-              coreObject.GetCaptureWidth(), coreObject.GetCaptureHeight());
-          }
-
-          Microsoft.DirectX.GraphicsStream stream =
-            SurfaceLoader.SaveToStream(Microsoft.DirectX.Direct3D.ImageFileFormat.Bmp, rgbSurface);
-
-          coreObject.CalculateBitmap(stream);
-
-          stream.Close();
-          stream.Dispose();
-        }
-        catch (Exception ex)
-        {
-          Log.Error("Error in AtmolightPlugin_OnNewFrame.");
-          Log.Error("Exception: {0}", ex.Message);
-
           rgbSurface.Dispose();
           rgbSurface = null;
         }

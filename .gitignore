@@ -156,3 +156,5 @@ $RECYCLE.BIN/
 
 # Mac desktop service store files
 .DS_Store
+
+Packages/Google.ProtocolBuffers.2.4.1.521/
