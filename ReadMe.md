@@ -1,3 +1,11 @@
+## Original project
+
+- Original repository: https://github.com/ambilight-4-mediaportal/AtmoLight
+- Original author(s): Lightning303, Rick164 and contributors
+- Licence: No standalone licence file was found in the upstream repository; all rights remain with the authors.
+- This repository is an unofficial MediaPortal 1.39 port maintained by the
+  Mediaportal-Plugin-Team. All credit for the original work remains with its authors.
+
 AtmoLight MediaPortal Plugin
 ============================
 
